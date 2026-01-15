@@ -1012,7 +1012,7 @@ async function createRoom(event) {
             const room = data.room;
 
             // If secret room, show the ID for sharing
-            if (room.isSecret) {
+            if (room.isSecret || room.secret) {
                 elements.secretRoomInfo.classList.remove('hidden');
                 elements.secretRoomId.value = room.id;
                 showToast('Secret room created! Share the ID to invite others.', 'success');

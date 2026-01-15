@@ -170,6 +170,15 @@ SELECT * FROM MESSAGES ORDER BY TIMESTAMP DESC;
 SELECT * FROM ROOMS WHERE IS_SECRET = TRUE;
 ```
 
+**Reset Data (Clear All Tables)**  
+*⚠️ Warning: This checks out everyone and deletes all history.*
+```sql
+TRUNCATE TABLE ROOM_MEMBERS;
+TRUNCATE TABLE MESSAGES;
+TRUNCATE TABLE ROOMS;
+TRUNCATE TABLE USERS;
+```
+
 ---
 
 ## 📜 License
