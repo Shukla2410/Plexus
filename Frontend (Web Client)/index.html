@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plexus - Real-time WebSocket Chat</title>
+    <meta name="description" content="A modern real-time chat application using WebSocket technology">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        dark: {
+                            100: '#1e293b',
+                            200: '#0f172a',
+                            300: '#020617',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'pulse-slow': 'pulse 2s infinite',
+                        'bounce-subtle': 'bounceSubtle 1s infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        bounceSubtle: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-3px)' },
+                        },
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- SockJS and STOMP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+    <!-- Emoji Picker (Picmo) -->
+    <script src="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/index.umd.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picmo/popup-picker@latest/dist/themes/lightTheme.css">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="bg-gradient-to-br from-dark-300 via-dark-200 to-dark-100 min-h-screen font-['Inter'] text-white">
+
+    <!-- ==================== LANDING PAGE ==================== -->
+    <div id="landingPage" class="min-h-screen flex flex-col">
+        <!-- Navbar -->
+        <nav class="px-6 py-4 flex justify-between items-center max-w-7xl mx-auto w-full">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z">
+                        </path>
+                    </svg>
+                </div>
+                <span
+                    class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Plexus</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="#features"
+                    class="hidden md:block text-sm text-gray-400 hover:text-white transition-colors">Features</a>
+                <button onclick="showLoginPage(true)"
+                    class="px-4 py-2 text-sm font-medium text-white bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg transition-all">
+                    Login
+                </button>
+                <button onclick="showLoginPage(false)"
+                    class="px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-500 rounded-lg shadow-lg shadow-primary-500/30 transition-all hover:-translate-y-0.5">
+                    Sign Up
+                </button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <main class="flex-1 flex items-center justify-center px-6 py-12">
+            <div class="max-w-7xl mx-auto w-full grid md:grid-cols-2 gap-12 items-center">
+                <!-- Left Content -->
+                <div class="space-y-8 animate-slide-up">
+                    <div class="space-y-4">
+                        <h1 class="text-5xl md:text-7xl font-bold tracking-tight">
+                            Connect <br />
+                            <span
+                                class="bg-gradient-to-r from-primary-400 to-purple-400 bg-clip-text text-transparent">Beyond
+                                Limits</span>
+                        </h1>
+                        <p class="text-lg text-gray-400 max-w-lg leading-relaxed">
+                            Experience the future of messaging. Real-time connections, secure private chats, and dynamic
+                            group rooms—all in one beautiful interface.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="showLoginPage(false)"
+                            class="px-8 py-4 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white font-bold text-lg rounded-2xl shadow-xl shadow-primary-500/25 transition-all transform hover:-translate-y-1 hover:shadow-primary-500/40">
+                            Get Started Free
+                        </button>
+                        <button onclick="showLoginPage(true)"
+                            class="px-8 py-4 bg-dark-200/50 hover:bg-dark-200 border border-white/10 hover:border-white/20 text-white font-semibold text-lg rounded-2xl transition-all">
+                            Login
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <div class="flex -space-x-2">
+                            <div class="w-8 h-8 rounded-full bg-blue-500 border-2 border-dark-300"></div>
+                            <div class="w-8 h-8 rounded-full bg-purple-500 border-2 border-dark-300"></div>
+                            <div class="w-8 h-8 rounded-full bg-green-500 border-2 border-dark-300"></div>
+                        </div>
+                        <p>Join 1,000+ users today</p>
+                    </div>
+                </div>
+
+                <!-- Right Visual -->
+                <div class="relative hidden md:block animate-fade-in">
+                    <!-- Abstract Background Blobs -->
+                    <div
+                        class="absolute -top-20 -right-20 w-96 h-96 bg-primary-500/20 rounded-full blur-3xl animate-pulse-slow">
+                    </div>
+                    <div class="absolute top-40 -left-10 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl animate-pulse-slow"
+                        style="animation-delay: 1s;"></div>
+
+                    <!-- App Preview Card -->
+                    <div
+                        class="relative bg-dark-200/40 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl transform rotate-3 hover:rotate-1 transition-all duration-500">
+                        <!-- Fake UI Header -->
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center text-white">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z">
+                                        </path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="h-2.5 w-24 bg-white/10 rounded-full mb-1.5"></div>
+                                    <div class="h-2 w-16 bg-white/5 rounded-full"></div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                                <div class="w-2 h-2 rounded-full bg-yellow-500"></div>
+                                <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                            </div>
+                        </div>
+
+                        <!-- Fake Chat Bubbles -->
+                        <div class="space-y-4">
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-purple-500/20 flex-shrink-0"></div>
+                                <div class="space-y-1">
+                                    <div class="bg-dark-100/50 p-3 rounded-2xl rounded-tl-none border border-white/5">
+                                        <div class="h-2 w-32 bg-white/10 rounded-full mb-2"></div>
+                                        <div class="h-2 w-24 bg-white/10 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-3 flex-row-reverse">
+                                <div class="w-8 h-8 rounded-full bg-primary-500/20 flex-shrink-0"></div>
+                                <div class="space-y-1">
+                                    <div
+                                        class="bg-primary-500/10 p-3 rounded-2xl rounded-tr-none border border-primary-500/20">
+                                        <div class="h-2 w-40 bg-white/20 rounded-full mb-2"></div>
+                                        <div class="h-2 w-20 bg-white/20 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-green-500/20 flex-shrink-0"></div>
+                                <div class="space-y-1">
+                                    <div class="bg-dark-100/50 p-3 rounded-2xl rounded-tl-none border border-white/5">
+                                        <div class="h-2 w-28 bg-white/10 rounded-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Floating Badge -->
+                        <div
+                            class="absolute -right-6 bottom-10 bg-dark-100 border border-white/10 p-3 rounded-xl shadow-xl flex items-center gap-3 animate-bounce-subtle">
+                            <div
+                                class="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center text-green-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400">Security</p>
+                                <p class="text-sm font-bold text-white">End-to-End</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Features Section -->
+        <section id="features" class="py-20 bg-dark-200/30 border-t border-white/5">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div
+                        class="group p-6 bg-dark-100/30 border border-white/5 hover:border-primary-500/30 rounded-2xl transition-all hover:-translate-y-1">
+                        <div
+                            class="w-12 h-12 bg-primary-500/10 text-primary-400 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-white mb-2">Real-Time Messaging</h3>
+                        <p class="text-gray-400 text-sm">Instant delivery with WebSocket technology. No delays, just
+                            seamless conversation.</p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div
+                        class="group p-6 bg-dark-100/30 border border-white/5 hover:border-purple-500/30 rounded-2xl transition-all hover:-translate-y-1">
+                        <div
+                            class="w-12 h-12 bg-purple-500/10 text-purple-400 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-white mb-2">Secure & Private</h3>
+                        <p class="text-gray-400 text-sm">Create secret rooms and send private messages with built-in
+                            security features.</p>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div
+                        class="group p-6 bg-dark-100/30 border border-white/5 hover:border-green-500/30 rounded-2xl transition-all hover:-translate-y-1">
+                        <div
+                            class="w-12 h-12 bg-green-500/10 text-green-400 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                                </path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-white mb-2">Community Groups</h3>
+                        <p class="text-gray-400 text-sm">Connect with others in public rooms or create your own
+                            community spaces.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="loginPage" class="hidden min-h-screen flex items-center justify-center p-4 relative">
+        <!-- Back to Home -->
+        <div class="absolute top-6 left-6">
+            <button onclick="showLandingPage()"
+                class="flex items-center text-sm text-gray-400 hover:text-white transition-colors group">
+                <svg class="w-5 h-5 mr-1 transform group-hover:-translate-x-1 transition-transform" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                Back to Home
+            </button>
+        </div>
+
+        <div class="w-full max-w-md animate-fade-in">
+            <!-- Logo / Header -->
+            <div class="text-center mb-8">
+                <div
+                    class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl mb-4 shadow-lg shadow-primary-500/30">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z">
+                        </path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                    Plexus</h1>
+                <p class="text-gray-400 mt-2">Real-time messaging powered by WebSocket</p>
+            </div>
+
+            <!-- Login Card -->
+            <div class="bg-dark-100/50 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl">
+                <!-- Tabs -->
+                <div class="flex mb-6 bg-dark-200/50 rounded-lg p-1">
+                    <button id="loginTab" onclick="switchToLogin()"
+                        class="flex-1 py-2.5 px-4 rounded-lg font-medium transition-all duration-300 bg-primary-600 text-white">
+                        Login
+                    </button>
+                    <button id="registerTab" onclick="switchToRegister()"
+                        class="flex-1 py-2.5 px-4 rounded-lg font-medium transition-all duration-300 text-gray-400 hover:text-white">
+                        Register
+                    </button>
+                </div>
+
+                <!-- Form -->
+                <form id="authForm" onsubmit="handleAuth(event)" class="space-y-5">
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300" for="username">Username</label>
+                        <input type="text" id="username" name="username" required
+                            class="w-full px-4 py-3 bg-dark-200/70 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
+                            placeholder="Enter your username" pattern="^[a-zA-Z0-9_]+$" minlength="3" maxlength="20">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-gray-300" for="password">Password</label>
+                        <input type="password" id="password" name="password" required
+                            class="w-full px-4 py-3 bg-dark-200/70 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
+                            placeholder="Enter your password" minlength="4">
+                    </div>
+
+                    <!-- Error Message -->
+                    <div id="authError"
+                        class="hidden text-red-400 text-sm text-center py-2 px-3 bg-red-500/10 rounded-lg"></div>
+
+                    <button type="submit" id="authButton"
+                        class="w-full py-3 px-4 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white font-semibold rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-300 transform hover:-translate-y-0.5">
+                        <span id="authButtonText">Login</span>
+                        <span id="authSpinner" class="hidden ml-2">
+                            <svg class="animate-spin h-5 w-5 inline" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                    stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                </path>
+                            </svg>
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Server Status -->
+            <div class="mt-6 text-center">
+                <div id="serverStatus" class="inline-flex items-center text-sm text-gray-500">
+                    <span class="w-2 h-2 bg-yellow-500 rounded-full mr-2 animate-pulse"></span>
+                    Checking server status...
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ==================== ROOM LOBBY SCREEN ==================== -->
+    <div id="lobbyPage" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl animate-fade-in">
+            <!-- Lobby Header -->
+            <div class="text-center mb-8">
+                <div
+                    class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl mb-4 shadow-lg shadow-primary-500/30">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                        </path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                    Room Lobby</h1>
+                <p class="text-gray-400 mt-2">Welcome, <span id="lobbyUsername"
+                        class="text-primary-400 font-medium"></span>! Choose or create a room to start chatting.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Create Room Card -->
+                <div class="bg-dark-100/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
+                    <h2 class="text-xl font-semibold text-white mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-primary-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        Create Room
+                    </h2>
+
+                    <form id="createRoomForm" onsubmit="createRoom(event)" class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium text-gray-300" for="roomName">Room Name</label>
+                            <input type="text" id="roomName" name="roomName"
+                                class="w-full px-4 py-3 bg-dark-200/70 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
+                                placeholder="Enter room name" maxlength="50">
+                        </div>
+
+                        <div class="text-xs text-gray-500 bg-dark-200/50 p-3 rounded-lg">
+                            <span class="text-yellow-400">💡 Tip:</span> Leave the name empty to create a <span
+                                class="text-purple-400 font-medium">Secret Room</span> that won't appear in the list!
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-3 px-4 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white font-semibold rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-300 transform hover:-translate-y-0.5">
+                            Create Room
+                        </button>
+                    </form>
+
+                    <!-- Secret Room ID Display -->
+                    <div id="secretRoomInfo"
+                        class="hidden mt-4 p-3 bg-purple-500/10 border border-purple-500/30 rounded-lg">
+                        <p class="text-sm text-purple-400 mb-2">🔒 Secret Room Created!</p>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="secretRoomId" readonly
+                                class="flex-1 px-3 py-2 bg-dark-200 border border-purple-500/30 rounded-lg text-white text-sm font-mono">
+                            <button onclick="copySecretRoomId()"
+                                class="p-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg transition-all"
+                                title="Copy">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                                    </path>
+                                </svg>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">Share this ID with others to invite them!</p>
+                    </div>
+                </div>
+
+                <!-- Join Room Card -->
+                <div class="bg-dark-100/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
+                    <h2 class="text-xl font-semibold text-white mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                            </path>
+                        </svg>
+                        Join by ID
+                    </h2>
+
+                    <form id="joinRoomByIdForm" onsubmit="joinRoomById(event)" class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium text-gray-300" for="joinRoomId">Room ID</label>
+                            <input type="text" id="joinRoomId" name="joinRoomId"
+                                class="w-full px-4 py-3 bg-dark-200/70 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-300 font-mono"
+                                placeholder="Enter room ID (for secret rooms)">
+                        </div>
+
+                        <button type="submit"
+                            class="w-full py-3 px-4 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 text-white font-semibold rounded-xl shadow-lg shadow-green-500/25 hover:shadow-green-500/40 transition-all duration-300 transform hover:-translate-y-0.5">
+                            Join Room
+                        </button>
+                    </form>
+
+                    <div id="joinRoomError"
+                        class="hidden mt-3 text-red-400 text-sm text-center py-2 px-3 bg-red-500/10 rounded-lg"></div>
+                </div>
+            </div>
+
+            <!-- Available Rooms List -->
+            <div class="mt-6 bg-dark-100/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-2xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-white flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
+                            </path>
+                        </svg>
+                        Available Rooms
+                    </h2>
+                    <button onclick="refreshRoomList()"
+                        class="p-2 text-gray-400 hover:text-primary-400 hover:bg-primary-500/10 rounded-lg transition-all"
+                        title="Refresh">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="roomList" class="space-y-2 max-h-64 overflow-y-auto">
+                    <div class="text-center py-8 text-gray-500">
+                        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                            </path>
+                        </svg>
+                        <p>No rooms available yet.</p>
+                        <p class="text-sm">Create one to get started!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logout Button -->
+            <div class="mt-6 text-center">
+                <button onclick="logoutFromLobby()" class="text-gray-400 hover:text-red-400 text-sm transition-all">
+                    ← Back to Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CHAT SCREEN ==================== -->
+    <div id="chatPage" class="hidden min-h-screen flex">
+
+        <!-- Sidebar - Online Users -->
+        <aside id="sidebar"
+            class="w-72 bg-dark-200/80 backdrop-blur-xl border-r border-white/5 flex flex-col transition-transform duration-300 lg:translate-x-0 -translate-x-full fixed lg:relative h-full z-30">
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-white/5">
+                <div class="flex items-center space-x-3">
+                    <div
+                        class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-semibold text-white">Plexus</h2>
+                        <p id="sidebarRoomName" class="text-xs text-gray-400">Room</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Online Users List -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Room Members</h3>
+                    <span id="onlineCount"
+                        class="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs font-medium rounded-full">0</span>
+                </div>
+                <div id="userList" class="space-y-2">
+                    <!-- Users will be added here dynamically -->
+                </div>
+            </div>
+
+            <!-- Current User Info -->
+            <div class="p-4 border-t border-white/5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div id="currentUserAvatar"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-semibold">
+                        </div>
+                        <div>
+                            <p id="currentUsername" class="font-medium text-white">Username</p>
+                            <p class="text-xs text-green-400">Online</p>
+                        </div>
+                    </div>
+                    <button onclick="logout()"
+                        class="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                        title="Logout">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Overlay -->
+        <div id="sidebarOverlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/50 z-20 lg:hidden">
+        </div>
+
+        <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <!-- Chat Header -->
+            <header
+                class="bg-dark-200/50 backdrop-blur-xl border-b border-white/5 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <!-- Mobile Menu Toggle -->
+                    <button onclick="toggleSidebar()"
+                        class="lg:hidden p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+
+                    <div>
+                        <h1 id="chatRoomTitle" class="font-semibold text-white">Chat Room</h1>
+                        <p id="typingIndicator" class="text-xs text-gray-400 h-4 transition-all"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <!-- Leave Room Button -->
+                    <button onclick="leaveCurrentRoom()"
+                        class="flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-400 hover:text-orange-400 hover:bg-orange-500/10 rounded-lg transition-all"
+                        title="Leave Room">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                            </path>
+                        </svg>
+                        <span class="hidden sm:inline">Leave Room</span>
+                    </button>
+
+                    <!-- Connection Status -->
+                    <div id="connectionStatus" class="flex items-center space-x-2 text-sm">
+                        <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                        <span class="text-gray-400">Connected</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Messages Container -->
+            <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth">
+                <!-- Welcome Message -->
+                <div class="text-center py-8">
+                    <div
+                        class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary-500/20 to-primary-700/20 border border-primary-500/30 rounded-2xl mb-4">
+                        <svg class="w-8 h-8 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z">
+                            </path>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-medium text-white mb-1">Welcome to ChatRoom!</h3>
+                    <p class="text-gray-400 text-sm max-w-md mx-auto">
+                        Start chatting with others. Use <code
+                            class="px-1.5 py-0.5 bg-dark-100 rounded text-primary-400">@username</code> to send private
+                        messages.
+                    </p>
+                </div>
+
+                <!-- Messages will be added here -->
+            </div>
+
+            <!-- Message Input -->
+            <div class="bg-dark-200/50 backdrop-blur-xl border-t border-white/5 p-4">
+                <form id="messageForm" onsubmit="sendMessage(event)" class="flex items-end space-x-3">
+                    <div class="flex-1 relative">
+                        <textarea id="messageInput" placeholder="Type a message... (Use @username for private messages)"
+                            class="w-full px-4 py-3 pr-12 bg-dark-100/70 border border-white/10 rounded-xl text-white placeholder-gray-500 resize-none focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-300"
+                            rows="1" maxlength="1000"></textarea>
+
+                        <!-- Emoji Button -->
+                        <button type="button" id="emojiButton"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-yellow-400 hover:bg-yellow-500/10 rounded-lg transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button type="submit" id="sendButton"
+                        class="p-3 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all duration-300 transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Sound -->
+    <audio id="notificationSound" preload="auto">
+        <source
+            src="data:audio/mp3;base64,//uQxAAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7kMQAA8AAADSAAAAAAAANIAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+5DEAIPAAADSAAAAAAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ=="
+            type="audio/mp3">
+    </audio>
+
+    <!-- Main JavaScript -->
+    <script src="js/app.js"></script>
+</body>
+
+</html>

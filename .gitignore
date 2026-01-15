@@ -1,0 +1,35 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+*.class
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# Database (Local H2)
+*.mv.db
+*.trace.db
+Backend (Spring Boot Server)/data/*.db
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Agent / System
+.gemini/
+.antigravity/
+
+# Secret config (optional, but good practice to verify)
+# application-prod.yml <-- We usually keep this template but ensure no real secrets are in it.

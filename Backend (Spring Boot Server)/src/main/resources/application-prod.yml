@@ -1,0 +1,21 @@
+# Production Profile - Uses MySQL database
+spring:
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/chatroom}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+logging:
+  level:
+    com.chatroom: INFO
+    org.hibernate.SQL: WARN
